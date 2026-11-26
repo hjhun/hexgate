@@ -1194,3 +1194,45 @@ No Tizen application runtime claims are made until package installation and targ
   not exercised for this revision.
 - The installed APK matched the signed debug artifact, version code 18,
   SHA-256 c79914bef71e4949de797d01f9115b83e306766d743201879e4c31139705c16f.
+
+### Android terminal font size — 5 sp minimum
+
+The debug APK passed nine unit tests. On the API 37 foldable emulator, the
+Settings controls went from the default 14 sp to 5 sp, stopped there, stepped
+to 6 sp and back, and showed 5 sp after force-stop and relaunch.
+
+A separate host loopback SSHJ probe measured write/flush through PTY echo.
+With 40 samples per run and two runs per setting, single-write p95 was
+3.02 and 4.34 ms with TCP_NODELAY off, and 4.73 and 4.31 ms with it on.
+This excludes Android input, display, the user's network, and Herdr.
+
+### Android rendering with the 5 sp font-size range
+
+The renderer retains a bounded 256-entry glyph advance cache and groups
+identically styled spaces up to the next selection or cursor boundary.
+Applying the same pixel size reuses the existing renderer and its metrics.
+
+On the API 37 foldable emulator, the previous 5 sp APK and this build were
+installed in A/B/B/A order. Each run drew 120 software bitmap frames after
+20 warmups at each size, using ASCII, Korean, box drawing, styled text and
+a Herdr icon. With 276 columns and 88 rows, the two median draw times were
+9.00 and 9.10 ms before, and 6.64 and 6.66 ms after. The rendered pixel
+hashes matched at both grid sizes. For 40 hardware key events with synthetic
+local echo per run, median frame submission was 26.45–27.86 ms before and
+26.76–34.35 ms after. End-to-end typing improvement was not demonstrated.
+
+The four focused emulator tests for terminal fonts, icon pixels, rectangular
+selection and Korean cell boundaries passed. Nine app unit tests passed.
+Lint reported zero errors and 22 warnings. Physical devices and SSH/network
+latency were outside this comparison.
+
+### Android 0.1.18 delivery
+
+The final signed debug APK (version code 19) upgraded the 0.1.17 APK on the
+API 37 foldable emulator. Settings reached 5 sp, stepped up and down, and
+reopened at 5 sp after process restart. All four focused instrumented tests
+for font coverage, icon pixels and rectangular selection passed. Lint found
+zero errors and 22 warnings. Gradle reused the nine passing unit test results.
+The DEX files and icon fonts matched the earlier rendering benchmark build.
+The installed APK and distribution file both had SHA-256
+`01c4e3fd1cd5aa323079d2b45a0d8a0f2b72ba4ec4e571a75d5349bfff9f8fc8`.

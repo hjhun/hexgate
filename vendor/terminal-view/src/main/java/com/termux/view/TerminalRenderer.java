@@ -37,6 +37,10 @@ public final class TerminalRenderer {
     /** The {@link #mFontLineSpacing} + {@link #mFontAscent}. */
     final int mFontLineSpacingAndAscent;
 
+    // Each renderer owns one text size and a fixed mapping of code points to faces.
+    private static final int WIDTH_CACHE_SIZE = 256;
+    private final int[] widthKeys = new int[WIDTH_CACHE_SIZE];
+    private final float[] glyphWidths = new float[WIDTH_CACHE_SIZE];
     private final float[] asciiMeasures = new float[127];
 
     public TerminalRenderer(int textSize, Typeface typeface) {
@@ -71,6 +75,21 @@ public final class TerminalRenderer {
         if ((codePoint >= 0xe1a0 && codePoint <= 0xe1ba)
             || (codePoint >= 0xe1c0 && codePoint <= 0xe1c5)) return mHerdrIcons;
         return mTypeface;
+    }
+
+    private float measureGlyph(char[] text, int index, int length, int codePoint, Typeface face) {
+        if (codePoint < asciiMeasures.length) return asciiMeasures[codePoint];
+
+        // Preserve the paint's active bold and italic settings when reusing an advance.
+        int key = (codePoint << 2) | (mTextPaint.isFakeBoldText() ? 1 : 0)
+            | (mTextPaint.getTextSkewX() != 0f ? 2 : 0);
+        int slot = (key ^ (key >>> 8)) & (WIDTH_CACHE_SIZE - 1);
+        if (widthKeys[slot] != key) {
+            mTextPaint.setTypeface(face);
+            glyphWidths[slot] = mTextPaint.measureText(text, index, length);
+            widthKeys[slot] = key;
+        }
+        return glyphWidths[slot];
     }
 
     /** Render the terminal to a canvas with at a specified row scroll, and an optional rectangular selection. */
@@ -155,9 +174,8 @@ public final class TerminalRenderer {
                 // smileys which android font renders as wide.
                 // If this is detected, we draw this code point scaled to match what wcwidth() expects.
                 Typeface face = faceFor(codePoint);
-                if (mTextPaint.getTypeface() != face) mTextPaint.setTypeface(face);
-                final float measuredCodePointWidth = (codePoint < asciiMeasures.length) ? asciiMeasures[codePoint] : mTextPaint.measureText(line,
-                    currentCharIndex, charsForCodePoint);
+                final float measuredCodePointWidth = measureGlyph(line, currentCharIndex,
+                    charsForCodePoint, codePoint, face);
                 final boolean fontWidthMismatch = Math.abs(measuredCodePointWidth / mFontWidth - codePointWcWidth) > 0.01;
 
                 if (face != lastRunFace || style != lastRunStyle || insideCursor != lastRunInsideCursor || insideSelection != lastRunInsideSelection || fontWidthMismatch || lastRunFontWidthMismatch) {
@@ -188,6 +206,19 @@ public final class TerminalRenderer {
                 measuredWidthForRun += measuredCodePointWidth;
                 column += codePointWcWidth;
                 currentCharIndex += charsForCodePoint;
+                // Padding in sparse terminal rows belongs to the current text run.
+                // Stop before any cell that would start a cursor, selection or style run.
+                if (codePoint == ' ' && !fontWidthMismatch && !insideCursor && !insideSelection) {
+                    int limit = columns;
+                    if (cursorX >= column) limit = cursorX;
+                    if (selx1 >= column) limit = Math.min(limit, selx1);
+                    while (column < limit && line[currentCharIndex] == ' '
+                            && lineObject.getStyle(column) == style) {
+                        measuredWidthForRun += measuredCodePointWidth;
+                        currentCharIndex++;
+                        column++;
+                    }
+                }
                 while (currentCharIndex < charsUsedInLine && WcWidth.width(line, currentCharIndex) <= 0) {
                     // Eat combining chars so that they are treated as part of the last non-combining code point,
                     // instead of e.g. being considered inside the cursor in the next run.

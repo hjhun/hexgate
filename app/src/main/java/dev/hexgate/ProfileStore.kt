@@ -104,8 +104,8 @@ class ProfileStore(context: Context) {
     fun saveThemeId(id: String) { prefs.edit().putString("themeId",AppThemes.validId(id)).apply() }
     fun fontId(): String = TerminalFonts.resolve(prefs.getString("fontId", "jetbrains").orEmpty()).id
     fun saveFontId(id: String) { prefs.edit().putString("fontId",TerminalFonts.resolve(id).id).apply() }
-    fun fontSize(): Float = prefs.getFloat("fontSize", 14f).coerceIn(8f, 28f)
-    fun saveFontSize(size: Float) { prefs.edit().putFloat("fontSize",size.coerceIn(8f,28f)).apply() }
+    fun fontSize(): Float = prefs.getFloat("fontSize", 14f).coerceIn(TerminalFonts.sizeRange)
+    fun saveFontSize(size: Float) { prefs.edit().putFloat("fontSize",size.coerceIn(TerminalFonts.sizeRange)).apply() }
     fun lastProfile(): Profile? = profiles().find { it.id == prefs.getString("lastProfile", null) }
     fun saveLastProfile(profile: Profile) { prefs.edit().putString("lastProfile",profile.id).apply() }
     fun trusted(host: String, port: Int): String? = prefs.getString("trust:$host:$port", null)

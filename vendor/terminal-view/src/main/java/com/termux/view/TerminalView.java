@@ -548,8 +548,10 @@ public final class TerminalView extends View {
      * @param textSize the new font size, in density-independent pixels.
      */
     public void setTextSize(int textSize) {
-        mRenderer = new TerminalRenderer(textSize, mRenderer == null ? Typeface.MONOSPACE : mRenderer.mTypeface,
-            mHerdrIcons, mHerdrMimo);
+        if (mRenderer == null || mRenderer.mTextSize != textSize) {
+            mRenderer = new TerminalRenderer(textSize, mRenderer == null ? Typeface.MONOSPACE : mRenderer.mTypeface,
+                mHerdrIcons, mHerdrMimo);
+        }
         updateSize();
     }
 

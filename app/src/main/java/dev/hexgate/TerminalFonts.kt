@@ -8,6 +8,8 @@ data class TerminalFont(val id: String, val label: String, val asset: String)
 
 /** Only bundled, licensed monospace faces are selectable. Load on an IO dispatcher. */
 object TerminalFonts {
+    val sizeRange = 5f..28f
+
     val choices = listOf(
         TerminalFont("jetbrains", "JetBrains Mono", "fonts/JetBrainsMonoNerdFontMono-Regular.ttf"),
         TerminalFont("fira", "Fira Code", "fonts/FiraCodeNerdFontMono-Regular.ttf"),

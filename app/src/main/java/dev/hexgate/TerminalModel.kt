@@ -88,7 +88,7 @@ class TerminalModel(app: Application) : AndroidViewModel(app) {
     var fontId by mutableStateOf(store.fontId()); private set
     fun updateFont(id: String) { fontId = TerminalFonts.resolve(id).id; store.saveFontId(fontId) }
     var fontSize by androidx.compose.runtime.mutableFloatStateOf(store.fontSize()); private set
-    fun updateFontSize(size: Float) { fontSize = size.coerceIn(8f,28f); store.saveFontSize(fontSize) }
+    fun updateFontSize(size: Float) { fontSize = size.coerceIn(TerminalFonts.sizeRange); store.saveFontSize(fontSize) }
     var previewRequested by mutableStateOf(false)
     var entries by mutableStateOf<List<RemoteEntry>>(emptyList()); private set
     var browserPath by mutableStateOf(""); private set

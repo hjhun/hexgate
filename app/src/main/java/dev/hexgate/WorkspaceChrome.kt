@@ -230,9 +230,9 @@ import androidx.compose.ui.unit.sp
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Font size", Modifier.weight(1f)); TextButton(onClick = { vm.updateFontSize(vm.fontSize-1) }) { Text("A−") }
+                Text("Font size", Modifier.weight(1f)); TextButton(enabled = vm.fontSize > TerminalFonts.sizeRange.start, onClick = { vm.updateFontSize(vm.fontSize-1) }) { Text("A−") }
                 Text("${vm.fontSize.toInt()} sp", style = MaterialTheme.typography.labelLarge)
-                TextButton(onClick = { vm.updateFontSize(vm.fontSize+1) }) { Text("A+") }
+                TextButton(enabled = vm.fontSize < TerminalFonts.sizeRange.endInclusive, onClick = { vm.updateFontSize(vm.fontSize+1) }) { Text("A+") }
             }
             Text("All three families allow redistribution under their bundled licenses. Korean uses Android font fallback. Terminal ligatures are not enabled.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

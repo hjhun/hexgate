@@ -132,7 +132,7 @@ class AppSshIntegrationTest {
                                 x = (column + 0.2f + step * 2) * v.mRenderer.fontWidth
                                 y = (row + 0.8f) * v.mRenderer.fontLineSpacing
                             }
-                            val event = android.view.MotionEvent.obtain(now,now+step*20,action,1,arrayOf(pointer),arrayOf(coords),android.view.KeyEvent.META_SHIFT_ON,
+                            val event = android.view.MotionEvent.obtain(now,now+step*20,action,1,arrayOf(pointer),arrayOf(coords),0,
                                 if(step==5)0 else android.view.MotionEvent.BUTTON_PRIMARY,1f,1f,0,0,android.view.InputDevice.SOURCE_MOUSE,0)
                             v.dispatchTouchEvent(event);event.recycle()
                         }
@@ -146,7 +146,7 @@ class AppSshIntegrationTest {
                         }
                         Thread.sleep(50)
                     }
-                    assertTrue("Shift pane selection did not copy Herdr OSC52 over SSH",copied)
+                    assertTrue("Herdr pane drag did not copy OSC52 over SSH",copied)
                 }
                 Thread.sleep(500)
                 val screenshot=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()

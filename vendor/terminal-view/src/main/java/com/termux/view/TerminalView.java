@@ -57,6 +57,8 @@ public final class TerminalView extends View {
     public TerminalEmulator mEmulator;
 
     public TerminalRenderer mRenderer;
+    private final Typeface mHerdrIcons;
+    private final Typeface mHerdrMimo;
 
     public TerminalViewClient mClient;
 
@@ -140,6 +142,8 @@ public final class TerminalView extends View {
 
     public TerminalView(Context context, AttributeSet attributes) { // NO_UCD (unused code)
         super(context, attributes);
+        mHerdrIcons = getResources().getFont(R.font.herdr_agent_icons);
+        mHerdrMimo = getResources().getFont(R.font.herdr_agent_mimo);
         mGestureRecognizer = new GestureAndScaleRecognizer(context, new GestureAndScaleRecognizer.Listener() {
 
             boolean scrolledWithFinger;
@@ -295,8 +299,8 @@ public final class TerminalView extends View {
     public boolean attachSession(TerminalSession session) {
         if (session == mTermSession) return false;
 
+        resetSecondaryMouseButton();
         mRemoteMouseDrag = false;
-        mRemoteCopyArmed = false;
         mClient.onRemoteSelectionCopy(false);
         mTermSession = session;
         mEmulator = null;
@@ -316,8 +320,8 @@ public final class TerminalView extends View {
     /** Retire only this window's renderer; the remote session keeps running. */
     public void detachSession() {
         mInputConnection = null;
+        resetSecondaryMouseButton();
         mRemoteMouseDrag = false;
-        mRemoteCopyArmed = false;
         mClient.onRemoteSelectionCopy(false);
         stopTextSelectionMode();
         setTerminalCursorBlinkerState(false, false);
@@ -544,12 +548,13 @@ public final class TerminalView extends View {
      * @param textSize the new font size, in density-independent pixels.
      */
     public void setTextSize(int textSize) {
-        mRenderer = new TerminalRenderer(textSize, mRenderer == null ? Typeface.MONOSPACE : mRenderer.mTypeface);
+        mRenderer = new TerminalRenderer(textSize, mRenderer == null ? Typeface.MONOSPACE : mRenderer.mTypeface,
+            mHerdrIcons, mHerdrMimo);
         updateSize();
     }
 
     public void setTypeface(Typeface newTypeface) {
-        mRenderer = new TerminalRenderer(mRenderer.mTextSize, newTypeface);
+        mRenderer = new TerminalRenderer(mRenderer.mTextSize, newTypeface, mHerdrIcons, mHerdrMimo);
         updateSize();
         invalidate();
     }
@@ -639,36 +644,38 @@ public final class TerminalView extends View {
 
     private boolean mRemoteMouseDrag;
     private float mRemoteDownX, mRemoteDownY;
-    private boolean mRemoteCopyArmed;
+
+    private boolean isMouseShiftPressed(MotionEvent event) {
+        return (event.getMetaState() & KeyEvent.META_SHIFT_ON) != 0 || mClient.readShiftKey();
+    }
 
     /** Let the multiplexer select inside its own pane, including scrolled rows. */
     private boolean handleRemoteMouseDrag(MotionEvent event) {
         if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) return false;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            // Preserve explicit local box selection and the Select toolbar mode.
+            // As in a Linux terminal, Shift routes the whole gesture to local selection.
             if (!event.isButtonPressed(MotionEvent.BUTTON_PRIMARY)
                 || !mMouseReportingEnabled || !mEmulator.isMouseTrackingActive()
-                || ((event.getMetaState() & KeyEvent.META_CTRL_ON) != 0 && (event.getMetaState() & KeyEvent.META_SHIFT_ON) != 0)) return false;
+                || isMouseShiftPressed(event)) return false;
             stopTextSelectionMode();
             requestFocus();
             mRemoteMouseDrag = true;
-            mRemoteCopyArmed = false;
-            mRemoteDownX = event.getX(); mRemoteDownY = event.getY();
+            mRemoteDownX = event.getX();
+            mRemoteDownY = event.getY();
             mClient.onRemoteSelectionCopy(false);
-            // Shift is a local clipboard gesture; Herdr receives ordinary pane selection.
             sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON, true);
             return true;
         }
         if (!mRemoteMouseDrag) return false;
         if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP) {
-            float dx = event.getX() - mRemoteDownX, dy = event.getY() - mRemoteDownY;
-            int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
-            if ((event.getMetaState() & KeyEvent.META_SHIFT_ON) != 0 && dx * dx + dy * dy > slop * slop) {
-                mRemoteCopyArmed = true;
-                mClient.onRemoteSelectionCopy(true);
+            if (action == MotionEvent.ACTION_UP) {
+                float dx = event.getX() - mRemoteDownX;
+                float dy = event.getY() - mRemoteDownY;
+                int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                // Herdr copies on release by default. Authorize one reply for a deliberate drag.
+                if (dx * dx + dy * dy > slop * slop) mClient.onRemoteSelectionCopy(true);
             }
-            if (action == MotionEvent.ACTION_UP && mRemoteCopyArmed) mClient.onRemoteSelectionCopy(true);
             sendMouseEventCode(event, action == MotionEvent.ACTION_UP
                 ? TerminalEmulator.MOUSE_LEFT_BUTTON : TerminalEmulator.MOUSE_LEFT_BUTTON_MOVED,
                 action != MotionEvent.ACTION_UP);
@@ -687,7 +694,7 @@ public final class TerminalView extends View {
         if (mReplayingMouseClick || !event.isFromSource(InputDevice.SOURCE_MOUSE)) return false;
         final int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN && event.isButtonPressed(MotionEvent.BUTTON_PRIMARY)
-            && (event.getMetaState() & KeyEvent.META_ALT_ON) == 0) {
+            && (isMouseShiftPressed(event) || (event.getMetaState() & KeyEvent.META_ALT_ON) == 0)) {
             if (mMouseSelectionDown != null) mMouseSelectionDown.recycle();
             mMouseSelectionDown = MotionEvent.obtain(event);
             mMouseDraggingSelection = false;
@@ -717,7 +724,8 @@ public final class TerminalView extends View {
                 invalidate();
             }
             mMouseSelectionDown = null;
-            if (!mMouseDraggingSelection && action == MotionEvent.ACTION_UP) {
+            if (!mMouseDraggingSelection && action == MotionEvent.ACTION_UP
+                && !(mMouseReportingEnabled && mEmulator.isMouseTrackingActive())) {
                 mReplayingMouseClick = true;
                 try { onTouchEvent(down); onTouchEvent(event); }
                 finally { mReplayingMouseClick = false; }
@@ -730,22 +738,52 @@ public final class TerminalView extends View {
     }
 
     private boolean mSecondaryMousePressed;
+    private boolean mReportingSecondaryMouse;
+    private boolean mSecondaryClipboardClick;
+    private boolean mSecondaryTouchStream;
 
-    /** Keep local copy menus available even while terminal text is selected. */
+    private void resetSecondaryMouseButton() {
+        mSecondaryMousePressed = false;
+        mReportingSecondaryMouse = false;
+        mSecondaryClipboardClick = false;
+        mSecondaryTouchStream = false;
+    }
+
+    /** A secondary click is either a local clipboard gesture or a remote mouse button. */
     private boolean handleSecondaryMouseButton(MotionEvent event) {
         if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) return false;
         final int action = event.getActionMasked();
         final boolean secondary = event.isButtonPressed(MotionEvent.BUTTON_SECONDARY)
             || event.getActionButton() == MotionEvent.BUTTON_SECONDARY;
-        if (!secondary && !mSecondaryMousePressed) return false;
+        if (action == MotionEvent.ACTION_DOWN) mSecondaryTouchStream = secondary;
+        if (!secondary && !mSecondaryMousePressed && !mSecondaryTouchStream) return false;
+
         if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_BUTTON_PRESS)
-            && !mSecondaryMousePressed) {
+            && secondary && !mSecondaryMousePressed) {
             mSecondaryMousePressed = true;
-            showContextMenu(event.getX(), event.getY());
+            if (isMouseShiftPressed(event)) {
+                mSecondaryClipboardClick = !TextUtils.isEmpty(getSelectedText());
+            } else if (mEmulator != null && mMouseReportingEnabled && mEmulator.isMouseTrackingActive()) {
+                mReportingSecondaryMouse = true;
+                sendMouseEventCode(event, TerminalEmulator.MOUSE_RIGHT_BUTTON, true);
+            }
         }
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
-            || action == MotionEvent.ACTION_BUTTON_RELEASE)
+
+        final boolean touchEnded = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
+        final boolean secondaryReleased = action == MotionEvent.ACTION_BUTTON_RELEASE
+            && event.getActionButton() == MotionEvent.BUTTON_SECONDARY;
+        if (touchEnded || secondaryReleased) {
+            if (mReportingSecondaryMouse && mEmulator != null && mEmulator.isMouseTrackingActive()) {
+                sendMouseEventCode(event, TerminalEmulator.MOUSE_RIGHT_BUTTON, false);
+            }
+            final boolean showClipboardMenu = mSecondaryClipboardClick
+                && action != MotionEvent.ACTION_CANCEL && !TextUtils.isEmpty(getSelectedText());
             mSecondaryMousePressed = false;
+            mReportingSecondaryMouse = false;
+            mSecondaryClipboardClick = false;
+            if (touchEnded) mSecondaryTouchStream = false;
+            if (showClipboardMenu) showContextMenu(event.getX(), event.getY());
+        }
         return true;
     }
 
@@ -1618,10 +1656,10 @@ public final class TerminalView extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        resetSecondaryMouseButton();
         if (mMouseSelectionDown != null) { mMouseSelectionDown.recycle(); mMouseSelectionDown = null; }
         mMouseDraggingSelection = false;
         mRemoteMouseDrag = false;
-        mRemoteCopyArmed = false;
         mClient.onRemoteSelectionCopy(false);
 
         if (mTextSelectionCursorController != null) {

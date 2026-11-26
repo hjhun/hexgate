@@ -14,12 +14,14 @@ class HerdrDragTest {
         if (v is ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i))?.let { return it }
         return null
     }
-    @Test fun trackedPaneDragReachesRemoteWithoutLocalCrossPaneSelection() {
+    @Test fun plainDragReachesHerdrAndShiftDragSelectsLocally() {
         launchHexgateTestActivity().use { scenario -> scenario.onActivity { a ->
             val v = requireNotNull(find(a.window.decorView))
             val output = StringBuilder()
             val grants = mutableListOf<Boolean>()
+            var accessoryShift = false
             v.setTerminalViewClient(object : QuietViewClient() {
+                override fun readShiftKey() = accessoryShift
                 override fun onRemoteSelectionCopy(enabled: Boolean) { grants += enabled }
             })
             val session = TerminalSession(object : TerminalSession.Transport {
@@ -39,18 +41,25 @@ class HerdrDragTest {
                 v.dispatchTouchEvent(e);e.recycle()
             } }
             drag(false)
-            assertEquals(listOf(false), grants)
+            assertEquals(listOf(false, true), grants)
+            assertFalse(v.isSelectingText)
             assertEquals("No duplicate drag reports", 6, output.count { it == '\u001b' })
             grants.clear()
             output.clear()
             drag(true)
-            assertTrue("Shift drag must authorize pane copy", grants.contains(true))
-            assertTrue("Herdr must receive the initial press",output.contains("\u001b[<0;"))
-            assertTrue("Herdr must receive drag motion",output.contains("\u001b[<32;"))
-            assertFalse("Remote pane selection must not select adjacent local panes",v.isSelectingText)
+            assertTrue("Physical Shift must select locally", v.isSelectingText)
+            assertTrue("Shift drag must not request remote clipboard access", grants.isEmpty())
+            assertEquals("Shift drag must not send mouse events", "", output.toString())
+            v.stopTextSelectionMode()
+
+            accessoryShift = true
+            drag(false)
+            assertTrue("Accessory Shift must also select locally", v.isSelectingText)
+            assertTrue(grants.isEmpty())
+            assertEquals("", output.toString())
         } }
     }
-    @Test fun remoteClipboardNeedsShiftGestureAndRejectsUnsolicitedOrRepeatedReplies() {
+    @Test fun remoteClipboardRequiresDragGrantAndRejectsUnsolicitedOrRepeatedReplies() {
         launchHexgateTestActivity().use { scenario -> scenario.onActivity { a ->
             val v = requireNotNull(find(a.window.decorView))
             val clipboard = a.getSystemService(ClipboardManager::class.java)

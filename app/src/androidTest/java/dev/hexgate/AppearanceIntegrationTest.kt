@@ -1,5 +1,6 @@
 package dev.hexgate
 
+import android.graphics.Canvas
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.view.View
@@ -25,6 +26,66 @@ class AppearanceIntegrationTest {
             assertTrue("${font.label}: Powerline glyph missing",paint.hasGlyph(""))
             assertTrue("${font.label}: terminal icon missing",paint.hasGlyph(""))
             assertTrue("${font.label}: Korean fallback missing",paint.hasGlyph("한"))
+        }
+    }
+
+    @Test fun herdrIconsRenderBetweenNormalCellsInEveryFace() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val icons = context.resources.getFont(com.termux.view.R.font.herdr_agent_icons)
+        val mimo = context.resources.getFont(com.termux.view.R.font.herdr_agent_mimo)
+        val codes = (0xe1a0..0xe1ba) + (0xe1c0..0xe1c5)
+        instrumentation.runOnMainSync {
+            val session = com.termux.terminal.TerminalSession(object : com.termux.terminal.TerminalSession.Transport {
+                override fun send(bytes: ByteArray) {}
+                override fun resize(columns: Int, rows: Int) {}
+            }, QuietSessionClient())
+            val view = TerminalView(context, null)
+            view.setTerminalViewClient(QuietViewClient())
+            view.setTextSize(40)
+            view.attachSession(session)
+            view.layout(0, 0, 640, 240)
+            for (font in TerminalFonts.choices) {
+                val base = TerminalFonts.load(context, font.id)
+                view.setTypeface(base)
+                val renderer = view.mRenderer
+                val cell = renderer.fontWidth
+                val baseline = renderer.fontLineSpacing.toFloat()
+                val output = Bitmap.createBitmap(640, 240, Bitmap.Config.ARGB_8888)
+                val expected = Bitmap.createBitmap(640, 240, Bitmap.Config.ARGB_8888)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    textSize = 40f
+                    color = session.emulator.mColors.mCurrentColors[com.termux.terminal.TextStyle.COLOR_INDEX_FOREGROUND]
+                }
+                for (code in codes) {
+                    val sample = "A${code.toChar()}B"
+                    // The sidebar appends an invisible state tag after its icon.
+                    session.receive("\u001b[?25l\rA${code.toChar()}\u2061B".toByteArray())
+                    output.eraseColor(0)
+                    expected.eraseColor(0)
+                    renderer.render(session.emulator, Canvas(output), 0, -1, -1, -1, -1)
+                    val canvas = Canvas(expected)
+                    for ((column, ch) in sample.withIndex()) {
+                        paint.typeface = when (column) {
+                            1 -> if (code == 0xe1b7) mimo else icons
+                            else -> base
+                        }
+                        val text = ch.toString()
+                        val width = paint.measureText(text)
+                        canvas.save()
+                        if (kotlin.math.abs(width / cell - 1f) > 0.01f) {
+                            canvas.scale(cell / width, 1f)
+                            canvas.drawText(text, column * width, baseline, paint)
+                        } else {
+                            canvas.drawText(text, column * cell, baseline, paint)
+                        }
+                        canvas.restore()
+                    }
+                    assertTrue("${font.label} U+${code.toString(16)}", output.sameAs(expected))
+                }
+                output.recycle()
+                expected.recycle()
+            }
         }
     }
 

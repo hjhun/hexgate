@@ -5,5 +5,7 @@
   "app/src/main/assets/fonts/FiraCodeNerdFontMono-Regular.ttf": "ad88c69cb6a497db9f2714e4b414817aabbee621484a1560bfdb3fd73abdd564",
   "app/src/main/assets/fonts/SauceCodeProNerdFontMono-Regular.ttf": "6d687bfc41b42de0984ff58c43bf98115472027337a2e0980e8b1ecabe466099",
   "app/src/main/res/drawable-nodpi/hexgate_portal.png": "8ec6b00c24f2d69d4bd087359f3cb7bb15d632d4fbefdf7da6f6b0efd9bbe4a9",
-  "app/src/main/assets/themes/public-palettes.json": "bbcfefbc0874b34524e8cecc871c5102d13b7e1bb39dc9627c1095312185f148"
+  "app/src/main/assets/themes/public-palettes.json": "bbcfefbc0874b34524e8cecc871c5102d13b7e1bb39dc9627c1095312185f148",
+  "vendor/terminal-view/src/main/res/font/herdr_agent_icons.ttf": "1b8199496b223d0761fc3a49d5b2510bda38deab82cb3758bf3980495bf05272",
+  "vendor/terminal-view/src/main/res/font/herdr_agent_mimo.ttf": "a61b9edd10fc1a3428329f10a5c9e3e5e97531736862c9421f698b1cca2e2ee2"
 }

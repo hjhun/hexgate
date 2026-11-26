@@ -76,7 +76,7 @@ requires the same signing certificate; debug APKs from different machines may no
 | Enter or leave immersive mode | Header full-screen icon |
 | Select text | Left mouse drag |
 | Select a rectangular block | **Ctrl+Shift+drag** |
-| Copy / paste | **Ctrl+Shift+C / Ctrl+Shift+V**, or the context menu |
+| Copy / paste | **Ctrl+Shift+C / Ctrl+Shift+V**, or **Shift+right-click** after selecting text |
 | Send terminal control input | **Ctrl+C / Ctrl+V** |
 | Send mouse drag to a remote TUI | **Alt+drag**, with Select mode off |
 

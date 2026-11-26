@@ -48,20 +48,25 @@ apply to the next key.
 | --- | --- |
 | Linear text selection in a regular shell | Left mouse drag |
 | Herdr pane selection | Left mouse drag with Select mode off |
-| Copy a Herdr pane selection | Hold Shift while dragging, then release the mouse |
+| Copy a Herdr pane selection | Drag within the pane and release (with Herdr copy-on-select enabled) |
+| Select terminal text locally while Herdr tracks the mouse | Shift+left drag |
 | Rectangular text selection | Hold Ctrl+Shift before starting a left drag |
-| Copy selected text | Ctrl+Shift+C or context-menu Copy |
-| Paste clipboard text | Ctrl+Shift+V or context-menu Paste |
+| Copy selected text | Ctrl+Shift+C or Shift+right-click → Copy after selecting text |
+| Paste clipboard text | Ctrl+Shift+V or Shift+right-click → Paste after selecting text |
 | Terminal control input | Plain Ctrl+C / Ctrl+V |
 | Remote TUI mouse drag | Left drag with Select mode off when the TUI enables mouse tracking |
 
-Context-menu clipboard labels currently follow the app's Korean popup labels. Copy is disabled
-when no text is selected. Select mode suppresses remote mouse reports; long-press selection and
-the accessory Copy/Paste controls are also available.
+In Herdr, a plain left drag stays within the remote pane. When Herdr's
+`ui.copy_on_select` is enabled (the default), releasing a drag copies its text.
+Plain right-click goes to Herdr, which decides whether to open a pane menu or
+pass the click to the pane app.
 
-Herdr handles its own pane boundaries and scroll position. Plain drag selects remotely;
-Shift+drag additionally accepts one clipboard response from that same SSH session. Herdr's
-`ui.copy_on_select` must be enabled (its default). Child applications that capture mouse input
+To select text in Hexgate while Herdr tracks the mouse, hold Shift while dragging.
+Then use Shift+right-click to open Hexgate's clipboard menu. Both gestures accept
+physical Shift and the accessory bar's Shift button. Select mode also enables
+local selection.
+
+Child applications that capture mouse input
 handle their own selections; use Select mode or Ctrl+Shift box selection as a local fallback.
 The clipboard grant expires after five seconds and is cleared by cancellation, disconnect, or
 view retirement. Unsolicited remote clipboard messages remain ignored. Shift is consumed locally
@@ -151,3 +156,9 @@ data removes local credentials. Passwords are excluded from backup and are never
 Private-key profiles retain their existing key import and separate key-passphrase prompt.
 The server must already permit SSH password authentication; Hexgate does not change the server
 configuration. Interactive OTP/MFA prompts are not included in this version.
+
+### Herdr agent icons on Android
+
+All three terminal fonts display the bundled Herdr agent icons. The
+usage sidebar uses U+E1B7 for MiMo, so that slot also displays MiMo
+when a remote application uses it for GLM.

@@ -1162,3 +1162,35 @@ No Tizen application runtime claims are made until package installation and targ
 - Goal4 remains separate: physical input/IME/D-pad/resolutions, power/background,
   real networks and device signing require hardware and recorded per-case results.
   No automatic commit, push or publication.
+
+### Android Shift+right-click clipboard menu — 2026-11-17
+
+- Selected terminal text enables the local Copy/Paste menu through
+  Shift+right-click. With remote mouse tracking active, a plain right-click
+  sends the remote secondary-button press/release.
+- Linux foldable emulator passed eight focused instrumented tests covering
+  drag selection, menu copy, remote right-button bytes, rectangular selection,
+  Herdr mouse handling, and Korean IME ordering. Nine unit tests and lint passed.
+
+### Android Herdr mouse routing — 0.1.16
+
+- Plain drag and right-click reach Herdr when it tracks the mouse. A deliberate
+  remote drag grants one clipboard response on release. Physical or accessory
+  Shift routes primary selection locally, and Shift+right-click opens the local
+  clipboard menu for selected text.
+- Nine unit tests, lint and ten foldable emulator tests passed, including real
+  SSH to Herdr 0.9.4 and copy-on-select. The installed APK and delivered APK
+  hashes match. Drive upload verified and download link emailed to the owner.
+
+### Android 0.1.17 — Herdr sidebar icons
+
+- The API 37 foldable emulator rendered all 33 mapped icons in each of the
+  three terminal fonts. Each pixel comparison included neighboring ASCII
+  cells and the sidebar's invisible working-state tag. U+E1B7 displayed MiMo.
+- Nine app unit tests passed. Lint reported zero errors and 22 warnings.
+  Six distinct focused emulator tests passed. Two clipboard/menu tests
+  initially failed while Android error dialogs owned focus and passed after
+  focus was restored. Physical hardware and a live remote sidebar were
+  not exercised for this revision.
+- The installed APK matched the signed debug artifact, version code 18,
+  SHA-256 c79914bef71e4949de797d01f9115b83e306766d743201879e4c31139705c16f.

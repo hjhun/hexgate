@@ -80,3 +80,19 @@ syllable followed by punctuation or Enter. Modifier-only events do not end compo
 the incoming key's modifiers are captured before flushing. The input-connection reference
 is dropped when the terminal view detaches. Later finishComposingText calls do not resend
 already finalized text.
+
+## Shift and secondary mouse clicks — 2026-11-17
+
+After selecting terminal text, Shift+right-click opens the local Copy/Paste menu.
+Either physical Shift or the terminal accessory Shift qualifies. The click is
+classified on press and the menu opens on release. A plain right-click reports
+the secondary button to the remote application when mouse tracking is active.
+
+## Herdr mouse routing in the Android terminal
+
+The outer terminal chooses the recipient on primary mouse-down. A plain drag
+goes to the remote application when mouse reporting is active. A deliberate
+remote drag authorizes one bounded OSC 52 clipboard reply when the mouse is
+released, so Herdr can honor its copy-on-select setting. Holding Shift before
+mouse-down routes the gesture to Hexgate's own selection. Shift+right-click
+on that selection opens the local clipboard menu.

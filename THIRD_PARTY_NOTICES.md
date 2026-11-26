@@ -14,6 +14,7 @@ source tree and in `app/src/main/assets/licenses/` where applicable.
 | DOMPurify | Apache-2.0 OR MPL-2.0 | Both upstream license texts are packaged |
 | draw.io viewer | Apache-2.0 | [Renderer license](renderers/DRAWIO-LICENSE), packaged `drawio.txt` |
 | JetBrains Mono, Fira Code, SauceCodePro Nerd Font Mono | OFL-1.1 and bundled glyph notices | Packaged font OFL texts and `NerdFonts-LICENSE.txt` |
+| Herdr Agent Icons Max and MiMo | Upstream icon and vendor mark notices | Packaged herdr-radar license, third-party notices and herdr-agent-usage font notice |
 | Gogh palette data | MIT option selected | [Theme provenance](docs/themes.md), packaged Gogh notices |
 
 The upstream Termux application's GPL license is not applied to Hexgate by assertion: only the

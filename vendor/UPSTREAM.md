@@ -10,3 +10,15 @@ Additional Hexgate patches: terminal View exposes local mouse-report suppression
 Font: JetBrainsMono Nerd Font Mono Regular from ryanoasis/nerd-fonts, patched-fonts/JetBrainsMono/Ligatures/JetBrainsMonoNerdFontMono-Regular.ttf. OFL notice is bundled under app/src/main/assets/licenses/. Android system font fallback provides CJK glyphs; Korean text and box/powerline characters were exercised on the emulator.
 
 Pending IME composition is finalized before ordinary key-event input so Korean syllables precede punctuation and Enter. The active input connection is released when the terminal view detaches.
+
+The terminal view uses Shift+right-click on selected text for the local
+clipboard menu and reports ordinary secondary clicks in remote mouse mode.
+
+The Android renderer selects Herdr icon faces for U+E1A0–U+E1BA and
+U+E1C0–U+E1C5. U+E1B7 uses the herdr-agent-usage MiMo mark. The base
+terminal face continues to determine cell dimensions.
+
+The unmodified icon fonts come from
+[herdr-radar](https://github.com/hhdebb/herdr-radar/tree/8619655557a4d2c2852e819d424e4af4ed83e4b1/dist)
+and [herdr-agent-usage](https://github.com/levi-qiao/herdr-agent-usage/tree/ceae764c06cf10b8148799644e6e620f15fddaad/assets/fonts).
+Their SHA-256 hashes are recorded in `renderers/vendor-checksums.json`.
